@@ -191,19 +191,23 @@ export function buildMarkdown(fm, body, unmanagedYaml) {
   if (fm.lede === true) lines.push('lede: true');
   if (fm.status) lines.push('status: ' + fm.status);
 
-  // Handle custom fields from customFields object
+  // Handle custom fields from customFields object.
+  // Skip arrays/objects — those are nested structures (e.g. scorecards) that
+  // round-trip through unmanagedYaml. Stringifying them here produces garbage
+  // like "[object Object],[object Object],..." AND duplicates the unmanaged block.
   if (fm.customFields && typeof fm.customFields === 'object') {
     Object.entries(fm.customFields).forEach(([key, value]) => {
-      if (value !== undefined && value !== null && value !== '') {
+      if (value !== undefined && value !== null && value !== '' && typeof value !== 'object') {
         lines.push(key + ': "' + String(value).replace(/"/g, '\\"') + '"');
       }
     });
   }
 
-  // Preserve any unknown top-level frontmatter keys (e.g. location, age, dream)
+  // Preserve any unknown top-level frontmatter keys (e.g. location, age, dream).
+  // Same rule: skip arrays/objects — they belong to unmanagedYaml.
   const knownKeys = ['title','synopsis','date','tags','image','imageCaption','imageCredit','imageFocalX','imageFocalY','author','gallery','images','showGallery','lede','status','customFields'];
   Object.entries(fm).forEach(([key, value]) => {
-    if (!knownKeys.includes(key) && value !== undefined && value !== null && value !== '') {
+    if (!knownKeys.includes(key) && value !== undefined && value !== null && value !== '' && typeof value !== 'object') {
       // Skip if already written via customFields
       const alreadyWritten = fm.customFields && typeof fm.customFields === 'object' && key in fm.customFields;
       if (!alreadyWritten) {

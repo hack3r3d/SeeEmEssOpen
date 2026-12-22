@@ -242,4 +242,38 @@ describe('buildMarkdown', () => {
     assert.ok(!result.includes('gallery:'));
     assert.ok(!result.includes('images:'));
   });
+
+  it('does not stringify nested arrays/objects from unknown keys (preserved via unmanagedYaml)', () => {
+    const fm = {
+      title: 'Test',
+      synopsis: '',
+      date: '2024-01-15',
+      tags: [],
+      // Simulates parseFrontmatter's partial parse of a complex nested block (e.g. scorecards)
+      scorecards: [{ title: 'Round 1' }, { title: 'Round 2' }]
+    };
+    const unmanagedYaml = 'scorecards:\n  - title: "Round 1"\n  - title: "Round 2"';
+    const result = buildMarkdown(fm, '', unmanagedYaml);
+    assert.ok(!result.includes('[object Object]'), 'must not stringify object arrays');
+    // Only the unmanagedYaml block should appear, not a duplicate top-level scorecards line
+    assert.strictEqual(result.match(/^scorecards:/gm).length, 1, 'scorecards key must appear exactly once');
+  });
+
+  it('does not stringify nested values passed via customFields', () => {
+    const fm = {
+      title: 'Test',
+      synopsis: '',
+      date: '2024-01-15',
+      tags: [],
+      customFields: {
+        scorecards: [{ title: 'Round 1' }],
+        plainStr: 'keepme'
+      }
+    };
+    const unmanagedYaml = 'scorecards:\n  - title: "Round 1"';
+    const result = buildMarkdown(fm, '', unmanagedYaml);
+    assert.ok(!result.includes('[object Object]'), 'must not stringify object values');
+    assert.ok(result.includes('plainStr: "keepme"'), 'plain customFields still written');
+    assert.strictEqual(result.match(/^scorecards:/gm).length, 1);
+  });
 });
