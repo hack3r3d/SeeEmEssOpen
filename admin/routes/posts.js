@@ -73,25 +73,9 @@ router.post('/set-lede/*', (req, res) => {
             const { frontmatter: fm, body: bd } = parseFrontmatterAndBody(itemContent);
             const itemUnmanaged = extractUnmanagedFrontmatter(itemContent);
             delete fm.lede;
-            const knownKeys = ['title','synopsis','date','tags','image','imageCaption','imageCredit','imageFocalX','imageFocalY','author','gallery','images','showGallery','lede','status'];
-            const customFields = {};
-            Object.keys(fm).forEach(k => { if (!knownKeys.includes(k)) customFields[k] = fm[k]; });
             const updatedContent = buildMarkdown({
-              title: fm.title,
-              synopsis: fm.synopsis,
-              date: fm.date,
-              tags: Array.isArray(fm.tags) ? fm.tags.join(', ') : fm.tags,
-              image: fm.image,
-              imageCaption: fm.imageCaption,
-              imageCredit: fm.imageCredit,
-              imageFocalX: fm.imageFocalX,
-              imageFocalY: fm.imageFocalY,
-              author: fm.author,
-              gallery: fm.gallery,
-              showGallery: fm.showGallery,
-              status: fm.status,
-              lede: false,
-              customFields
+              ...fm,
+              tags: Array.isArray(fm.tags) ? fm.tags.join(', ') : fm.tags
             }, bd, itemUnmanaged);
             fs.writeFileSync(itemFullPath, updatedContent);
           }
@@ -103,25 +87,10 @@ router.post('/set-lede/*', (req, res) => {
 
     // Set lede on the target post
     const unmanagedYaml = extractUnmanagedFrontmatter(content);
-    const knownKeys = ['title','synopsis','date','tags','image','imageCaption','imageCredit','imageFocalX','imageFocalY','author','gallery','images','showGallery','lede','status'];
-    const customFields = {};
-    Object.keys(frontmatter).forEach(k => { if (!knownKeys.includes(k)) customFields[k] = frontmatter[k]; });
     const updatedContent = buildMarkdown({
-      title: frontmatter.title,
-      synopsis: frontmatter.synopsis,
-      date: frontmatter.date,
+      ...frontmatter,
       tags: Array.isArray(frontmatter.tags) ? frontmatter.tags.join(', ') : frontmatter.tags,
-      image: frontmatter.image,
-      imageCaption: frontmatter.imageCaption,
-      imageCredit: frontmatter.imageCredit,
-      imageFocalX: frontmatter.imageFocalX,
-      imageFocalY: frontmatter.imageFocalY,
-      author: frontmatter.author,
-      gallery: frontmatter.gallery,
-      showGallery: frontmatter.showGallery,
-      status: frontmatter.status,
-      lede: true,
-      customFields
+      lede: true
     }, body, unmanagedYaml);
     fs.writeFileSync(fullPath, updatedContent);
 
