@@ -296,6 +296,12 @@
           <a id="storyUrl" href="#" target="_blank" style="font-size:0.85rem; color:#2563eb; word-break:break-all;"></a>
         </div>
 
+        <div id="reviewAudioRow" style="display:none;">
+          <label>Recording</label>
+          <audio id="reviewAudio" controls preload="metadata" style="width:100%; margin:0.25rem 0;"></audio>
+          <div class="btn-group" id="reviewAudioClips" style="flex-wrap:wrap;"></div>
+        </div>
+
         <div>
           <label>Title</label>
           <input type="text" id="title" required>
@@ -752,6 +758,37 @@
       document.getElementById('moveGroup').style.display = review ? 'flex' : 'none';
     }
 
+    // reviewAudio in a post's front matter: [{ src, start }], a file in audioDir and the seconds to start from
+    function showReviewAudio(clips) {
+      const player = document.getElementById('reviewAudio');
+      const list = Array.isArray(clips) ? clips.filter(c => c && c.src) : [];
+      document.getElementById('reviewAudioRow').style.display = list.length ? 'block' : 'none';
+      player.pause();
+      player.removeAttribute('src');
+      const cue = (clip, play) => {
+        const url = '/api/audio/' + clip.src.split('/').map(encodeURIComponent).join('/');
+        const start = () => {
+          player.currentTime = Number(clip.start) || 0;
+          if (play) player.play();
+        };
+        if (player.getAttribute('src') === url && player.readyState > 0) return start();
+        player.onloadedmetadata = start;
+        player.src = url;
+      };
+      document.getElementById('reviewAudioClips').replaceChildren(...list.map(clip => {
+        const s = Number(clip.start) || 0;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-secondary';
+        btn.textContent = '▶ ' + Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+        btn.title = clip.src;
+        btn.onclick = () => cue(clip, true);
+        return btn;
+      }));
+      if (list.length) cue(list[0], false);
+      else player.load();
+    }
+
     async function movePost() {
       if (formDirty) {
         showStatus('Save your changes before moving this post', 'error');
@@ -879,6 +916,7 @@
       loadCustomFieldsData(post);
       document.getElementById('deleteBtn').style.display = 'inline-block';
       showPostActions(path);
+      showReviewAudio(post.reviewAudio);
       previewImage();
       updateFocalPointMarker();
       document.querySelectorAll('.post-list li').forEach(li => li.classList.toggle('active', li.dataset.path === path));
@@ -917,6 +955,7 @@
       document.getElementById('folder').value = section ? section.folder : '';
       document.getElementById('deleteBtn').style.display = 'none';
       showPostActions('');
+      showReviewAudio([]);
       document.getElementById('imagePreviewWrapper').style.display = 'none';
       document.getElementById('leadPhotoFields').style.display = 'none';
       document.getElementById('imageCaption').value = '';

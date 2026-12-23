@@ -4,7 +4,7 @@ import { fileURLToPath } from 'url';
 import { Eta } from 'eta';
 
 // Config
-import { createConfig, getConfig, getCmsRoot, getPublicDir, getImageUrlPath, getPreviewTemplate, getTitle, getPort, getHost, getSections, getSiteUrl } from './config.js';
+import { createConfig, getConfig, getCmsRoot, getPublicDir, getImageUrlPath, getPreviewTemplate, getTitle, getPort, getHost, getAudioDir, getSections, getSiteUrl } from './config.js';
 
 // Routes
 import postsRouter from './routes/posts.js';
@@ -74,6 +74,7 @@ export function startAdminServer(options = {}) {
     res.json(getSections());
   });
 
+  if (getAudioDir()) app.use('/api/audio', express.static(getAudioDir(), { index: false }));
   app.use('/api/posts', postsRouter);
   app.use('/api/images', imagesRouter);
   app.use('/api/publish', publishRouter);

@@ -104,6 +104,17 @@ Its posts cannot be published, one by one or with "Publish Changes". Instead of 
 which moves the post to another section as a draft. Also list the folder in `.gitignore` to keep it out of the build and
 out of commits you make by hand.
 
+### Review audio
+
+Set `audioDir: './recordings'` to play recordings on the edit screen of posts that list them. Each entry is a file in that
+folder and the second to start from. The files are served by the admin only and are never published:
+
+```yaml
+reviewAudio:
+  - src: "monday/000.mp3"
+    start: 143
+```
+
 ## Available Filters
 
 When you import `seeemess/filters`, the following Eleventy filters are added:

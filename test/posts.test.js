@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import express from 'express';
 import { createConfig } from '../admin/config.js';
 import postsRouter from '../admin/routes/posts.js';
-import { parseFrontmatter } from '../admin/utils/markdown.js';
+import { buildMarkdown, extractUnmanagedFrontmatter, parseFrontmatter } from '../admin/utils/markdown.js';
 
 const post = (title, lede) => `---
 title: "${title}"
@@ -60,5 +60,15 @@ describe('POST /api/posts/set-lede', () => {
       assert.strictEqual(content.match(/^scorecards:/gm).length, 1);
       assert.ok(content.includes('Body of ' + title));
     }
+  });
+});
+
+describe('reviewAudio', () => {
+  it('is read as a list and survives a save', () => {
+    const block = 'reviewAudio:\n  - src: "a/000.mp3"\n    start: 143\n  - src: "a/001.mp3"\n    start: 2';
+    const content = `---\ntitle: "T"\nstatus: draft\n${block}\n---\n\nBody`;
+    const fm = parseFrontmatter(content);
+    assert.deepStrictEqual(fm.reviewAudio, [{ src: 'a/000.mp3', start: '143' }, { src: 'a/001.mp3', start: '2' }]);
+    assert.ok(buildMarkdown({ title: 'T', status: 'draft' }, 'Body', extractUnmanagedFrontmatter(content)).includes(block));
   });
 });

@@ -30,6 +30,7 @@ let currentConfig = null;
  * @param {string} [options.previewTemplate] Path to custom preview template (relative to cmsRoot)
  * @param {string} [options.title] Title for the admin interface (defaults to 'CMS Admin')
  * @param {number} [options.port] Server port (defaults to 3000 or PORT env var)
+ * @param {string} [options.audioDir] Folder (relative to cmsRoot) of audio for posts with a reviewAudio list. The edit screen plays it; it is never published.
  * @param {string} [options.host] Address to listen on (defaults to every address). The admin has no login: use '127.0.0.1' on a shared network.
  * @param {Array} options.sections Array of section definitions: { id, name, folder, tag, customFields?, review? }
  *   customFields is an optional array of: { id, label, type, placeholder? }
@@ -59,6 +60,7 @@ export function createConfig(options = {}) {
     TITLE: options.title || 'CMS Admin',
     PORT: options.port || process.env.PORT || 3000,
     HOST: options.host,
+    AUDIO_DIR: options.audioDir ? join(cmsRoot, options.audioDir) : null,
     SECTIONS: options.sections || [],
     IMAGE_SIZES: options.imageSizes || DEFAULT_IMAGE_SIZES,
     BRANCH_WORDS: options.branchWords || DEFAULT_BRANCH_WORDS,
@@ -93,6 +95,7 @@ export const getPreviewTemplate = () => getConfig().PREVIEW_TEMPLATE;
 export const getTitle = () => getConfig().TITLE;
 export const getPort = () => getConfig().PORT;
 export const getHost = () => getConfig().HOST;
+export const getAudioDir = () => getConfig().AUDIO_DIR;
 export const getSections = () => getConfig().SECTIONS;
 export const getReviewSections = () => getSections().filter(s => s.review);
 export const isReviewPath = postPath => getReviewSections().some(s => postPath.startsWith(s.folder + '/'));
