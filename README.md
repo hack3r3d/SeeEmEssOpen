@@ -91,6 +91,18 @@ startAdminServer({
 });
 ```
 
+### Review sections
+
+Add `review: true` to a section to use it as a holding area, for example for posts written by a script:
+
+```javascript
+{ id: 'inbox', name: 'Inbox', folder: 'inbox', tag: 'inbox', review: true }
+```
+
+Its posts cannot be published, one by one or with "Publish Changes". Instead of Publish they have "Move to section",
+which moves the post to another section as a draft. Also list the folder in `.gitignore` to keep it out of the build and
+out of commits you make by hand.
+
 ## Available Filters
 
 When you import `seeemess/filters`, the following Eleventy filters are added:

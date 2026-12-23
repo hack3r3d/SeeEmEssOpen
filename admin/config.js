@@ -30,9 +30,10 @@ let currentConfig = null;
  * @param {string} [options.previewTemplate] Path to custom preview template (relative to cmsRoot)
  * @param {string} [options.title] Title for the admin interface (defaults to 'CMS Admin')
  * @param {number} [options.port] Server port (defaults to 3000 or PORT env var)
- * @param {Array} options.sections Array of section definitions: { id, name, folder, tag, customFields? }
+ * @param {Array} options.sections Array of section definitions: { id, name, folder, tag, customFields?, review? }
  *   customFields is an optional array of: { id, label, type, placeholder? }
  *   Supported types: 'text', 'textarea'
+ *   review: true makes a holding area: its posts cannot be published, only moved to another section
  * @param {Array} [options.imageSizes] Array of image size definitions: { suffix, width }
  * @param {Array} [options.branchWords] Array of words for git branch name generation
  * @param {string} [options.siteUrl] Base URL for story links (e.g., 'https://example.com/blog'). If set, the story URL is shown on the edit screen.
@@ -90,6 +91,8 @@ export const getPreviewTemplate = () => getConfig().PREVIEW_TEMPLATE;
 export const getTitle = () => getConfig().TITLE;
 export const getPort = () => getConfig().PORT;
 export const getSections = () => getConfig().SECTIONS;
+export const getReviewSections = () => getSections().filter(s => s.review);
+export const isReviewPath = postPath => getReviewSections().some(s => postPath.startsWith(s.folder + '/'));
 export const getImageSizes = () => getConfig().IMAGE_SIZES;
 export const getBranchWords = () => getConfig().BRANCH_WORDS;
 export const getSiteUrl = () => getConfig().SITE_URL;

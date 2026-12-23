@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import fs from 'fs';
 import { join } from 'path';
-import { getCmsRoot, getContentDir, getDeployCommand } from '../config.js';
+import { getCmsRoot, getContentDir, getDeployCommand, getReviewSections, isReviewPath } from '../config.js';
 import { runGit, randomWord } from '../utils/git.js';
 import { parseFrontmatterAndBody, buildMarkdown, extractUnmanagedFrontmatter } from '../utils/markdown.js';
 import { deletedImages, clearDeletedImages } from './images.js';
@@ -14,6 +14,7 @@ router.post('/*', (req, res) => {
   const fullPath = join(getContentDir(), postPath);
 
   if (!fs.existsSync(fullPath)) return res.status(404).json({ error: 'Post not found' });
+  if (isReviewPath(postPath)) return res.status(403).json({ error: 'This post is in a review section. Move it to another section to publish it.' });
 
   try {
     const content = fs.readFileSync(fullPath, 'utf-8');
@@ -70,7 +71,7 @@ router.post('/*', (req, res) => {
 
     // Commit
     const commitMsg = 'Publish: ' + (frontmatter.title || postPath);
-    runGit('git commit -m "' + commitMsg.replace(/"/g, '\\"') + '"');
+    runGit('git commit -F -', undefined, commitMsg);
 
     // Switch back to main and merge
     runGit('git checkout main');
@@ -121,8 +122,9 @@ export function publishChangesHandler(req, res) {
     const currentBranch = runGit('git branch --show-current').trim();
     runGit('git checkout -b ' + branchName);
 
-    // Add all changes in content/blog
-    runGit('git add content/blog/');
+    // Add all changes in content/blog, except posts still in a review section
+    const exclude = getReviewSections().map(s => ' ":(exclude)content/blog/' + s.folder + '"').join('');
+    runGit('git add -- content/blog/' + exclude);
 
     // Stage all new files/directories in public
     runGit('git add public/');

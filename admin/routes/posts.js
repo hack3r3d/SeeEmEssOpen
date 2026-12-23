@@ -1,10 +1,12 @@
 import { Router } from 'express';
 import fs from 'fs';
-import { join } from 'path';
+import { join, basename } from 'path';
 import { getContentDir, getSections } from '../config.js';
 import { parseFrontmatter, parseFrontmatterAndBody, buildMarkdown, extractUnmanagedFrontmatter } from '../utils/markdown.js';
 
 const router = Router();
+
+const slugify = title => title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 // Determine section from path and tags
 function getSection(basePath, tags) {
@@ -101,6 +103,37 @@ router.post('/set-lede/*', (req, res) => {
   }
 });
 
+// Move a post to another section, as a draft. Its file is named after its title, like a new post's.
+router.post('/move/*', (req, res) => {
+  const postPath = req.params[0];
+  const fullPath = join(getContentDir(), postPath);
+  const target = getSections().find(s => s.id === req.body.section);
+
+  if (!fs.existsSync(fullPath)) return res.status(404).json({ error: 'Post not found' });
+  if (!target) return res.status(400).json({ error: 'Unknown section' });
+
+  try {
+    const content = fs.readFileSync(fullPath, 'utf-8');
+    const { frontmatter, body } = parseFrontmatterAndBody(content);
+    const tags = [frontmatter.tags || []].flat().filter(Boolean);
+    if (target.tag && !tags.includes(target.tag)) tags.push(target.tag);
+    delete frontmatter.lede;
+
+    const newPath = join(target.folder, (slugify(frontmatter.title || '') || basename(postPath, '.md')) + '.md');
+    const newFullPath = join(getContentDir(), newPath);
+    if (newFullPath === fullPath) return res.status(400).json({ error: 'The post is already there' });
+    fs.mkdirSync(join(getContentDir(), target.folder), { recursive: true });
+    // wx: never overwrite a post that has the same title
+    fs.writeFileSync(newFullPath, buildMarkdown({ ...frontmatter, tags, status: 'draft' }, body, extractUnmanagedFrontmatter(content)), { flag: 'wx' });
+    fs.unlinkSync(fullPath);
+    res.json({ success: true, path: newPath, section: target.id });
+  } catch (err) {
+    if (err.code === 'EEXIST') return res.status(409).json({ error: 'A post with this title is already in ' + target.name + '. Change the title and save first.' });
+    console.error('Move error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // Get single post
 router.get('/*', (req, res) => {
   const postPath = req.params[0];
@@ -114,7 +147,7 @@ router.get('/*', (req, res) => {
 // Create new post
 router.post('/', (req, res) => {
   const { title, synopsis, tags, image, imageCaption, imageCredit, imageFocalX, imageFocalY, body, folder, status, author, gallery, images, showGallery, lede, date: clientDate, customFields } = req.body;
-  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const slug = slugify(title);
   const date = (clientDate || new Date().toISOString()).slice(0, 10);
   const folderPath = folder || slug;
   const dirPath = join(getContentDir(), folderPath);

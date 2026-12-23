@@ -418,6 +418,10 @@
             <button type="button" class="btn btn-secondary" onclick="cancelPost()">Cancel</button>
           </div>
           <button type="button" class="btn btn-publish" onclick="publishPost()" id="publishBtn" style="display:none;">Publish</button>
+          <div class="btn-group" id="moveGroup" style="display:none;">
+            <select id="moveSection" aria-label="Section to move to" style="width:auto;"></select>
+            <button type="button" class="btn btn-publish" onclick="movePost()" id="moveBtn">Move to section</button>
+          </div>
         </div>
       </form>
     </div>
@@ -605,6 +609,9 @@
         tab.onclick = () => switchSection(s.id);
         tabsContainer.appendChild(tab);
       });
+      document.getElementById('moveSection').replaceChildren(
+        ...sections.filter(s => !s.review).map(s => new Option(s.name, s.id))
+      );
     }
 
     function switchSection(sectionId) {
@@ -728,6 +735,51 @@
       btn.textContent = saved ? 'Saved' : 'Save Draft';
     }
 
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function isReviewPath(path) {
+      return sections.some(s => s.review && path.startsWith(s.folder + '/'));
+    }
+
+    // Posts in a review section can be moved, not published
+    function showPostActions(path) {
+      const review = isReviewPath(path);
+      document.getElementById('publishBtn').style.display = path && !review ? 'inline-block' : 'none';
+      document.getElementById('moveGroup').style.display = review ? 'flex' : 'none';
+    }
+
+    async function movePost() {
+      if (formDirty) {
+        showStatus('Save your changes before moving this post', 'error');
+        return;
+      }
+      const btn = document.getElementById('moveBtn');
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/posts/move/' + document.getElementById('postPath').value, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ section: document.getElementById('moveSection').value })
+        });
+        const result = await res.json();
+        if (result.success) {
+          await loadPosts();
+          switchSection(result.section);
+          await loadPost(result.path);
+          showStatus('Moved. It is a draft until you publish it.', 'success');
+        } else {
+          showStatus('Error: ' + result.error, 'error');
+        }
+      } catch (err) {
+        showStatus('Error: ' + err.message, 'error');
+      }
+      btn.disabled = false;
+    }
+
     async function loadPosts() {
       posts = await (await fetch('/api/posts')).json();
       renderPostList();
@@ -750,17 +802,17 @@
 
         li.innerHTML = '<div class="post-row">' +
           '<div class="post-info" onclick="loadPost(\'' + p.path.replace(/'/g, "\\'") + '\')">' +
-            '<div class="post-title">' + (p.title || p.path) +
+            '<div class="post-title">' + escapeHtml(p.title || p.path) +
               '<span class="post-status ' + statusClass + '">' + statusLabel + '</span>' +
               (isLede ? '<span class="post-status lede">Lead</span>' : '') +
             '</div>' +
             '<div class="post-date">' + (p.date || '') + '</div>' +
           '</div>' +
-          '<div class="post-actions">' +
+          (isReviewPath(p.path) ? '' : '<div class="post-actions">' +
             '<button class="btn-lede' + (isLede ? ' is-lede' : '') + '" onclick="event.stopPropagation(); setAsLede(\'' + p.path.replace(/'/g, "\\'") + '\')" title="' + (isLede ? 'Currently lead story' : 'Set as lead story') + '">' +
               (isLede ? '★ Lead' : '☆ Set Lead') +
             '</button>' +
-          '</div>' +
+          '</div>') +
         '</div>';
 
         li.querySelector('.post-info').onclick = () => loadPost(p.path);
@@ -826,7 +878,7 @@
       syncInlineImages();
       loadCustomFieldsData(post);
       document.getElementById('deleteBtn').style.display = 'inline-block';
-      document.getElementById('publishBtn').style.display = 'inline-block';
+      showPostActions(path);
       previewImage();
       updateFocalPointMarker();
       document.querySelectorAll('.post-list li').forEach(li => li.classList.toggle('active', li.dataset.path === path));
@@ -839,7 +891,7 @@
 
     function showStoryUrl(path) {
       const row = document.getElementById('storyUrlRow');
-      if (!SITE_URL || !path) {
+      if (!SITE_URL || !path || isReviewPath(path)) {
         row.style.display = 'none';
         return;
       }
@@ -864,7 +916,7 @@
       const section = sections.find(s => s.id === currentSection);
       document.getElementById('folder').value = section ? section.folder : '';
       document.getElementById('deleteBtn').style.display = 'none';
-      document.getElementById('publishBtn').style.display = 'none';
+      showPostActions('');
       document.getElementById('imagePreviewWrapper').style.display = 'none';
       document.getElementById('leadPhotoFields').style.display = 'none';
       document.getElementById('imageCaption').value = '';
