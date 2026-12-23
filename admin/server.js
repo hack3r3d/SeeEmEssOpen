@@ -23,6 +23,17 @@ const eta = new Eta({
 });
 
 /**
+ * Refuse changes sent by another website's page. The admin has no login of its own, so a page open in the same
+ * browser could otherwise publish or edit posts.
+ */
+export function sameOriginOnly(req, res, next) {
+  const { origin, host } = req.headers;
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method) || !origin) return next();
+  if (URL.canParse(origin) && new URL(origin).host === host) return next();
+  res.status(403).json({ error: 'Request from another site refused' });
+}
+
+/**
  * Start the admin server with the provided configuration
  * @param {Object} options Configuration options (passed to createConfig)
  * @param {string} [options.cmsRoot] Root directory of the CMS project
@@ -39,6 +50,7 @@ export function startAdminServer(options = {}) {
   const app = express();
 
   // Middleware
+  app.use(sameOriginOnly);
   app.use(express.json({ limit: '50mb' }));
   app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
