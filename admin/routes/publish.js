@@ -123,8 +123,9 @@ export function publishChangesHandler(req, res) {
     runGit('git checkout -b ' + branchName);
 
     // Add all changes in content/blog, except posts still in a review section
-    const exclude = getReviewSections().map(s => ' ":(exclude)content/blog/' + s.folder + '"').join('');
-    runGit('git add -- content/blog/' + exclude);
+    // (unstaged afterwards: git add fails if told to exclude a folder that .gitignore already ignores)
+    runGit('git add -- content/blog/');
+    getReviewSections().forEach(s => runGit('git reset -q -- "content/blog/' + s.folder + '"'));
 
     // Stage all new files/directories in public
     runGit('git add public/');

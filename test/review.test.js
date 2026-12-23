@@ -77,6 +77,20 @@ describe('review sections', () => {
     assert.strictEqual(git('ls-files', 'content').trim(), 'content/blog/news/other.md');
   });
 
+  it('publishes changes when git ignores the review folder', async () => {
+    fs.writeFileSync(join(root, '.gitignore'), 'content/blog/radio/\n');
+    fs.writeFileSync(file('news/lead.md'), post('Lead', 'lede: true\n'));
+    try {
+      const [status, result] = await send('publish-changes');
+      assert.strictEqual(status, 200, result.error);
+      const files = git('ls-tree', '-r', '--name-only', 'main');
+      assert.match(files, /news\/lead\.md/);
+      assert.doesNotMatch(files, /radio/);
+    } finally {
+      fs.rmSync(join(root, '.gitignore'));
+    }
+  });
+
   it('moves a post to a section as a draft named after its title', async () => {
     const [status, result] = await send('posts/move/radio/item-1.md', { section: 'news' });
     assert.deepStrictEqual([status, result], [200, { success: true, path: 'news/road-closed.md', section: 'news' }]);
