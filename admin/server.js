@@ -4,7 +4,7 @@ import { fileURLToPath } from 'url';
 import { Eta } from 'eta';
 
 // Config
-import { createConfig, getConfig, getCmsRoot, getPublicDir, getImageUrlPath, getPreviewTemplate, getTitle, getPort, getSections, getSiteUrl } from './config.js';
+import { createConfig, getConfig, getCmsRoot, getPublicDir, getImageUrlPath, getPreviewTemplate, getTitle, getPort, getHost, getSections, getSiteUrl } from './config.js';
 
 // Routes
 import postsRouter from './routes/posts.js';
@@ -71,8 +71,8 @@ export function startAdminServer(options = {}) {
 
   // Start server
   const port = getPort();
-  const server = app.listen(port, () => {
-    console.log(`Admin server running at http://localhost:${port}`);
+  const server = app.listen(port, getHost(), () => {
+    console.log(`Admin server running at http://${getHost() || 'localhost'}:${port}`);
   });
 
   return { app, server, config };

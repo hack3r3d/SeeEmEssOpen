@@ -155,3 +155,13 @@ describe('individual getters', () => {
     assert.ok(words.length > 0);
   });
 });
+
+describe('host', () => {
+  it('listens on every address unless a host is set', async () => {
+    const { createConfig, getHost } = await freshImport();
+    createConfig({ sections: [] });
+    assert.strictEqual(getHost(), undefined);
+    createConfig({ sections: [], host: '127.0.0.1' });
+    assert.strictEqual(getHost(), '127.0.0.1');
+  });
+});

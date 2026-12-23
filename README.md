@@ -87,7 +87,8 @@ startAdminServer({
   cmsRoot: process.cwd(),           // Project root directory
   contentDir: './content/blog',     // Where posts are stored
   publicDir: './public',            // Where images are uploaded
-  port: 3000                        // Admin server port
+  port: 3000,                       // Admin server port
+  host: '127.0.0.1'                 // Address to listen on (default: every address)
 });
 ```
 
