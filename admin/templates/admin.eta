@@ -296,6 +296,11 @@
           <a id="storyUrl" href="#" target="_blank" style="font-size:0.85rem; color:#2563eb; word-break:break-all;"></a>
         </div>
 
+        <div id="postFileRow" style="display:none; align-items:center; gap:0.5rem; margin-bottom:0.5rem;">
+          <code id="postFile" style="font-size:0.85rem; word-break:break-all; user-select:all;"></code>
+          <button type="button" class="btn btn-secondary" onclick="copyPostFile()" title="Copy the file path, for example to give to an agent">Copy</button>
+        </div>
+
         <div id="reviewAudioRow" style="display:none;">
           <label>Recording</label>
           <audio id="reviewAudio" controls preload="metadata" style="width:100%; margin:0.25rem 0;"></audio>
@@ -754,8 +759,26 @@
     // Posts in a review section can be moved, not published
     function showPostActions(path) {
       const review = isReviewPath(path);
+      showPostFile(path);
       document.getElementById('publishBtn').style.display = path && !review ? 'inline-block' : 'none';
       document.getElementById('moveGroup').style.display = review ? 'flex' : 'none';
+    }
+
+    // The open post's file, relative to the project root, to hand to an agent or open in an editor
+    const CONTENT_PATH = <%~ JSON.stringify(it.contentPath).replace(/</g, '\\u003c') %>;
+
+    function showPostFile(path) {
+      document.getElementById('postFileRow').style.display = path ? 'flex' : 'none';
+      document.getElementById('postFile').textContent = path ? (CONTENT_PATH ? CONTENT_PATH + '/' : '') + path : '';
+    }
+
+    function copyPostFile() {
+      const file = document.getElementById('postFile').textContent;
+      navigator.clipboard.writeText(file).then(() => {
+        showStatus('Copied: ' + file, 'success');
+      }).catch(err => {
+        showStatus('Failed to copy: ' + err.message, 'error');
+      });
     }
 
     // reviewAudio in a post's front matter: [{ src, start }], a file in audioDir and the seconds to start from

@@ -1,10 +1,10 @@
 import express from 'express';
-import { join, dirname } from 'path';
+import { join, dirname, relative } from 'path';
 import { fileURLToPath } from 'url';
 import { Eta } from 'eta';
 
 // Config
-import { createConfig, getConfig, getCmsRoot, getPublicDir, getImageUrlPath, getPreviewTemplate, getTitle, getPort, getHost, getAudioDir, getSections, getSiteUrl } from './config.js';
+import { createConfig, getConfig, getCmsRoot, getContentDir, getPublicDir, getImageUrlPath, getPreviewTemplate, getTitle, getPort, getHost, getAudioDir, getSections, getSiteUrl } from './config.js';
 
 // Routes
 import postsRouter from './routes/posts.js';
@@ -66,7 +66,7 @@ export function startAdminServer(options = {}) {
 
   // Admin interface
   app.get('/', (req, res) => {
-    res.send(eta.render('admin', { imageUrlPath, title: getTitle(), siteUrl: getSiteUrl() }));
+    res.send(eta.render('admin', { imageUrlPath, title: getTitle(), siteUrl: getSiteUrl(), contentPath: relative(getCmsRoot(), getContentDir()) }));
   });
 
   // API Routes
