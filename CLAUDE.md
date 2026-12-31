@@ -54,7 +54,7 @@ Custom parser in `admin/utils/markdown.js`. Supported fields: title, synopsis, d
 Branch naming: `MMDDYYYY_word-word-timestamp` (48 pre-set words in config.js). Always merges with `--no-ff` for clear history.
 
 ### Image Processing
-Uploads generate 4 size variants. Filenames sanitized to alphanumeric/hyphens/underscores. Size suffix added before extension (e.g., `photo-400.jpg`).
+Uploads are converted to WebP (GIF, SVG and animated images keep their format), capped at 2000px wide, with 4 size variants. Posts point at the `-800` variant. Filenames sanitized to alphanumeric/hyphens/underscores. Size suffix added before extension (e.g., `photo-400.webp`).
 
 ## Configuration
 

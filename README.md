@@ -5,7 +5,7 @@ A simple CMS framework built on [Eleventy](https://www.11ty.dev/) with an admin 
 ## Features
 
 - Admin interface for creating and editing posts
-- Image upload with automatic resizing
+- Image upload with WebP conversion and automatic resizing
 - Git-based publishing workflow
 - Configurable content sections
 - Eleventy filters for dates and content formatting

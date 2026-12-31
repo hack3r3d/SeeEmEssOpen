@@ -14,13 +14,31 @@ export function clearDeletedImages() {
   deletedImages = [];
 }
 
+const SIZES = [
+  { width: 800, suffix: '-800' },
+  { width: 600, suffix: '-600' },
+  { width: 400, suffix: '-400' },
+  { width: 150, suffix: '-thumb' }
+];
+const MAX_WIDTH = 2000;
+const WEBP_QUALITY = 82;
+
+// Every filename belonging to an image, given its original or any of its sizes
+export function imageFamily(filename) {
+  const { dir, name, ext } = parsePath(filename);
+  let base = name.replace(/-(800|600|400|thumb)$/, '');
+  // "route-400.jpg" with no "route.jpg" beside it is an original, not a size
+  if (!fs.existsSync(join(getPublicDir(), dir, base + ext))) base = name;
+  return ['', ...SIZES.map(s => s.suffix)].map(suffix => join(dir, base + suffix + ext));
+}
+
 // List images
 router.get('/', (req, res) => {
   const images = fs.readdirSync(getPublicDir()).filter(f => /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(f));
   res.json(images);
 });
 
-// Upload image (creates multiple sizes)
+// Upload image (converts to WebP and creates multiple sizes)
 router.post('/', async (req, res) => {
   const { filename, data } = req.body;
   if (!filename || !data) return res.status(400).json({ error: 'Missing filename or data' });
@@ -33,34 +51,30 @@ router.post('/', async (req, res) => {
     const safeName = parsed.name.replace(/[^a-zA-Z0-9_-]/g, '-');
     const ext = parsed.ext.toLowerCase() || '.jpg';
 
-    // Save original
-    const originalName = safeName + ext;
-    const originalPath = join(getPublicDir(), originalName);
-    fs.writeFileSync(originalPath, buffer);
+    const metadata = await sharp(buffer).metadata();
+    // GIFs, SVGs and anything animated keep their format, the rest become WebP
+    const convert = !['.gif', '.svg'].includes(ext) && !(metadata.pages > 1);
+    const outExt = convert ? '.webp' : ext;
 
-    // Generate resized versions
+    const write = async (suffix, width) => {
+      const name = safeName + suffix + outExt;
+      let image = sharp(buffer);
+      if (convert) image = image.rotate(); // apply the camera's orientation
+      image = image.resize({ width, withoutEnlargement: true });
+      if (convert) image = image.webp({ quality: WEBP_QUALITY });
+      await image.toFile(join(getPublicDir(), name));
+      return name;
+    };
+
+    const originalName = safeName + outExt;
+    if (convert) await write('', MAX_WIDTH);
+    else fs.writeFileSync(join(getPublicDir(), originalName), buffer);
+
+    // Templates ask for every size, so small WebP images get them all too
     const generatedFiles = [originalName];
-    const sharpInstance = sharp(buffer);
-    const metadata = await sharpInstance.metadata();
-
-    // Use sizes from config, but with different width thresholds
-    const sizes = [
-      { width: 800, suffix: '-800' },
-      { width: 600, suffix: '-600' },
-      { width: 400, suffix: '-400' },
-      { width: 150, suffix: '-thumb' }
-    ];
-
-    for (const size of sizes) {
-      if (metadata.width && metadata.width > size.width) {
-        const resizedName = safeName + size.suffix + ext;
-        const resizedPath = join(getPublicDir(), resizedName);
-
-        await sharp(buffer)
-          .resize(size.width, null, { withoutEnlargement: true })
-          .toFile(resizedPath);
-
-        generatedFiles.push(resizedName);
+    for (const size of SIZES) {
+      if (convert || metadata.width > size.width) {
+        generatedFiles.push(await write(size.suffix, size.width));
       }
     }
 
@@ -68,6 +82,8 @@ router.post('/', async (req, res) => {
     res.json({
       success: true,
       filename: originalName,
+      // What a post should point at: the 800px version when there is one
+      display: convert ? safeName + '-800.webp' : originalName,
       sizes: generatedFiles,
       original: { width: metadata.width, height: metadata.height }
     });
@@ -83,16 +99,10 @@ router.delete('/:filename', (req, res) => {
   if (!filename) return res.status(400).json({ error: 'Missing filename' });
 
   try {
-    const parsed = parsePath(filename);
-    const baseName = parsed.name;
-    const ext = parsed.ext;
-
-    const sizes = ['', '-800', '-600', '-400', '-thumb'];
     const deleted = [];
     const gitTracked = [];
 
-    sizes.forEach(suffix => {
-      const imgName = baseName + suffix + ext;
+    imageFamily(filename).forEach(imgName => {
       const imgPath = join(getPublicDir(), imgName);
       const gitPath = 'public/' + imgName;
 

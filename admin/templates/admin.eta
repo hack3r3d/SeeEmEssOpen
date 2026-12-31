@@ -1421,7 +1421,7 @@
           if (result.success) {
             const sizeInfo = result.sizes ? ' (' + result.sizes.length + ' sizes: ' + result.sizes.join(', ') + ')' : '';
             showStatus('Image uploaded: ' + result.filename + sizeInfo, 'success');
-            document.getElementById('image').value = result.filename;
+            document.getElementById('image').value = result.display || result.filename;
             previewImage();
           } else {
             showStatus('Upload error: ' + result.error, 'error');
@@ -1527,7 +1527,9 @@
     }
 
     function copyImageMarkdown(filename) {
-      const markdown = '![Image](' + imageUrlPath + '/' + filename + ')';
+      // Inline images use the 800px version; the lightbox still opens the full one
+      const file = filename.replace(/(-800)?\.webp$/, '-800.webp');
+      const markdown = '![Image](' + imageUrlPath + '/' + file + ')';
       navigator.clipboard.writeText(markdown).then(() => {
         showStatus('Copied: ' + markdown, 'success');
       }).catch(err => {
@@ -1554,7 +1556,8 @@
         if (src.startsWith('uploads/')) {
           src = src.slice(8);
         }
-        // Skip size variants (-400, -600, -800)
+        // An 800px WebP stands for its full image; skip other size variants
+        src = src.replace(/-800\.webp$/, '.webp');
         if (/-(?:400|600|800)\.[^.]+$/.test(src)) continue;
         foundImages.push(src);
       }

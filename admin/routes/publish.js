@@ -4,7 +4,7 @@ import { join } from 'path';
 import { getCmsRoot, getContentDir, getDeployCommand, getReviewSections, isReviewPath } from '../config.js';
 import { runGit, randomWord } from '../utils/git.js';
 import { parseFrontmatterAndBody, buildMarkdown, extractUnmanagedFrontmatter } from '../utils/markdown.js';
-import { deletedImages, clearDeletedImages } from './images.js';
+import { deletedImages, clearDeletedImages, imageFamily } from './images.js';
 
 const router = Router();
 
@@ -88,13 +88,8 @@ router.post('/*', (req, res) => {
 });
 
 function stageImageWithSizes(imageName) {
-  const lastDot = imageName.lastIndexOf('.');
-  const baseName = lastDot > -1 ? imageName.slice(0, lastDot) : imageName;
-  const ext = lastDot > -1 ? imageName.slice(lastDot) : '';
-
-  const sizes = ['', '-800', '-600', '-400', '-thumb'];
-  sizes.forEach(suffix => {
-    const imgFile = 'public/' + baseName + suffix + ext;
+  imageFamily(imageName).forEach(name => {
+    const imgFile = 'public/' + name;
     if (fs.existsSync(join(getCmsRoot(), imgFile))) {
       runGit('git add "' + imgFile + '"');
     }
